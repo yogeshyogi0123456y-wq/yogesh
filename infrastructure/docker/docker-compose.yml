@@ -1,0 +1,63 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: kodnest-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: kodnestcareers
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    container_name: kodnest-redis
+    ports:
+      - "6379:6379"
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: kodnest-rabbitmq
+    ports:
+      - "5672:5672"   # AMQP
+      - "15672:15672" # Management UI
+
+  api:
+    build:
+      context: ../../apps/api
+    container_name: kodnest-api
+    env_file:
+      - ../../.env
+    depends_on:
+      - postgres
+      - redis
+      - rabbitmq
+    ports:
+      - "3001:3000"
+
+  web:
+    build:
+      context: ../../apps/web
+    container_name: kodnest-web
+    env_file:
+      - ../../.env
+    depends_on:
+      - api
+    ports:
+      - "3000:3000"
+
+  ai-service:
+    build:
+      context: ../../apps/ai-service
+    container_name: kodnest-ai-service
+    env_file:
+      - ../../.env
+    depends_on:
+      - rabbitmq
+    ports:
+      - "8000:8000"
+
+volumes:
+  postgres_data:
